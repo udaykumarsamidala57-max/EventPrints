@@ -1,6 +1,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="My Approvals"/>
+<c:set var="nav" value="approvals"/>
 <%@ include file="header.jspf" %>
 
 <div class="page-head"><h1>My Approvals <small>${me.global ? 'all items waiting for approval (Global)' : 'items waiting for you'}</small></h1></div>

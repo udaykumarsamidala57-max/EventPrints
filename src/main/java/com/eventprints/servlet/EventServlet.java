@@ -75,6 +75,16 @@ public class EventServlet extends HttpServlet {
                 }
             }
             req.setAttribute("flow", flow);
+            int pending = 0, versions = 0;
+            for (Artwork a : artworks) {
+                for (com.eventprints.bean.ArtworkVersion v : a.getVersions()) {
+                    if (v.isDeleted()) continue;
+                    versions++;
+                    if (v.isPending()) pending++;
+                }
+            }
+            req.setAttribute("statPending", pending);
+            req.setAttribute("statVersions", versions);
             List<Artwork> ready = new ArrayList<>();
             for (Artwork a : artworks) if (a.getLatest() != null) ready.add(a);
             req.setAttribute("artworks", artworks);

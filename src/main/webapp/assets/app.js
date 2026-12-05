@@ -23,3 +23,15 @@ document.addEventListener('submit', function (e) {
         btn.textContent = 'Uploading…';
     }
 });
+
+// Show the chosen file name in the upload drop zone.
+document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches('.dropzone input[type=file]')) return;
+    var zone = input.closest('.dropzone');
+    var text = zone.querySelector('.dz-text');
+    if (input.files && input.files[0]) {
+        zone.classList.add('has-file');
+        text.textContent = input.files[0].name + ' (' + (input.files[0].size / 1048576).toFixed(1) + ' MB)';
+    }
+});

@@ -1,6 +1,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="${event.id == 0 ? 'New Event' : 'Edit Event'}"/>
+<c:set var="nav" value="events"/>
 <%@ include file="header.jspf" %>
 
 <div class="page-head">

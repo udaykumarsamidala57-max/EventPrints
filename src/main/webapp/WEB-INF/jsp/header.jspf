@@ -18,7 +18,7 @@
         <a class="launcher" href="${fn:escapeXml(officeCentralUrl)}" title="Office Central apps">
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </a>
-        <a class="brand" href="${ctx}/events">EventPrints <small>Posters &amp; Certificates</small></a>
+        <a class="brand" href="${ctx}/events"><span class="logo">EP</span><span>EventPrints <small>Posters &amp; Certificates</small></span></a>
     </div>
     <c:if test="${me != null}">
         <div class="topbar-right">
@@ -31,10 +31,10 @@
     </c:if>
 </header>
 <nav class="subnav">
-    <a href="${ctx}/events">Events</a>
-    <a href="${ctx}/approvals">My Approvals</a>
-    <c:if test="${me.seesAllEvents}"><a href="${ctx}/events?status=ARCHIVED">Archived</a></c:if>
-    <c:if test="${me.global}"><a href="${ctx}/event?new=1">+ New Event</a><a href="${ctx}/settings">Settings</a></c:if>
+    <a class="${nav == 'events' ? 'on' : ''}" href="${ctx}/events">Events</a>
+    <a class="${nav == 'approvals' ? 'on' : ''}" href="${ctx}/approvals">My Approvals</a>
+    <c:if test="${me.global}"><a class="${nav == 'settings' ? 'on' : ''}" href="${ctx}/settings">Settings</a></c:if>
+    <c:if test="${me.global}"><a class="subnav-cta" href="${ctx}/event?new=1">+ New Event</a></c:if>
 </nav>
 <main class="page">
 <c:if test="${not empty sessionScope.flashMsg}">
