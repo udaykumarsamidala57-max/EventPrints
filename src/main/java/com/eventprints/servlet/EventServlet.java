@@ -44,7 +44,10 @@ public class EventServlet extends HttpServlet {
             }
             Integer id = Web.intParam(req, "id");
             Event e = id == null ? null : eventDAO.get(id);
-            if (e == null) { resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Event not found"); return; }
+            if (e == null || !com.eventprints.util.EventAccess.canSee(u, id)) {
+                resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Event not found");
+                return;
+            }
             req.setAttribute("event", e);
 
             if (req.getParameter("edit") != null) {
@@ -54,6 +57,24 @@ public class EventServlet extends HttpServlet {
             }
 
             List<Artwork> artworks = artworkDAO.listByEvent(id);
+            java.util.SortedMap<Integer, List<com.eventprints.bean.FlowApprover>> flow = new com.eventprints.dao.FlowDAO().byLevel(id);
+            java.util.Map<Integer, List<com.eventprints.bean.Approval>> trail = new com.eventprints.dao.ApprovalDAO().trailForEvent(id);
+            for (Artwork a : artworks) {
+                for (com.eventprints.bean.ArtworkVersion v : a.getVersions()) {
+                    v.setApprovals(trail.getOrDefault(v.getId(), List.of()));
+                    v.setLevelsTotal(flow.size());
+                    if (v.isPending() && "ACTIVE".equals(e.getStatus()) && u.isGlobal()) {
+                        v.setMyTurn(true);
+                        v.setCanBypass(true);
+                    }
+                    if (v.isPending() && "ACTIVE".equals(e.getStatus()) && flow.containsKey(v.getCurrentLevel())) {
+                        for (com.eventprints.bean.FlowApprover f : flow.get(v.getCurrentLevel())) {
+                            if (f.getUsername().equals(u.getUsername())) v.setMyTurn(true);
+                        }
+                    }
+                }
+            }
+            req.setAttribute("flow", flow);
             List<Artwork> ready = new ArrayList<>();
             for (Artwork a : artworks) if (a.getLatest() != null) ready.add(a);
             req.setAttribute("artworks", artworks);

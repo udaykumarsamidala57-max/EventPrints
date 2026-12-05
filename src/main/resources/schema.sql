@@ -64,3 +64,34 @@ CREATE TABLE IF NOT EXISTS ep_sso_nonce (
     nonce       VARCHAR(64) PRIMARY KEY,
     expires_at  DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Approval flow per event: levels L1, L2, L3 ... each with one or more approvers (any one of them approves the level).
+-- Approvers are Office Central admin users or PHRMS staff logins (inventory.users), stored by username.
+CREATE TABLE IF NOT EXISTS ep_flow_approver (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    event_id      INT NOT NULL,
+    level_no      INT NOT NULL,
+    username      VARCHAR(100) NOT NULL,
+    display_name  VARCHAR(120) NULL,
+    user_type     VARCHAR(10)  NOT NULL,
+    created_by    VARCHAR(100) NOT NULL,
+    created_at    DATETIME NOT NULL,
+    UNIQUE KEY uk_ep_flow (event_id, level_no, username),
+    INDEX idx_ep_flow_user (username),
+    CONSTRAINT fk_ep_flow_event FOREIGN KEY (event_id) REFERENCES ep_events(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Every approve / reject action (audit trail of the flow).
+CREATE TABLE IF NOT EXISTS ep_version_approval (
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+    version_id    INT NOT NULL,
+    level_no      INT NOT NULL,
+    action        ENUM('APPROVED','REJECTED') NOT NULL,
+    username      VARCHAR(100) NOT NULL,
+    display_name  VARCHAR(120) NULL,
+    remarks       VARCHAR(500) NULL,
+    bypass        TINYINT(1) NOT NULL DEFAULT 0,   -- 1 = Global user approved all remaining levels at once
+    acted_at      DATETIME NOT NULL,
+    INDEX idx_ep_appr_version (version_id),
+    CONSTRAINT fk_ep_appr_version FOREIGN KEY (version_id) REFERENCES ep_artwork_versions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

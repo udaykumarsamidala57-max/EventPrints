@@ -20,13 +20,13 @@ import java.util.regex.Pattern;
  * Annual Day Gate Pass, with its own audience and key (EVENTPRINTS_SSO_SECRET):
  *
  * Payload: byte 1 | UTF audience | long issuedAt | long expiresAt | UTF username | UTF name | UTF employeeId
- *          | byte flags (1 = admin, 2 = upload) | 32-byte nonce
+ *          | byte flags (1 = admin, 2 = upload, 4 = view; none = approver in an event flow only) | 32-byte nonce
  * Ticket:  base64url(payload) "." base64url(HMAC-SHA256(payload, secret))      valid 60 s, single use (nonce in DB)
  */
 public final class SsoToken {
 
     public static final String AUDIENCE = "pinventory-eventprints";
-    public static final int FLAG_ADMIN = 1, FLAG_UPLOAD = 2;
+    public static final int FLAG_ADMIN = 1, FLAG_UPLOAD = 2, FLAG_VIEW = 4;
     static final long SKEW_SEC = 30;
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._@ -]{1,100}");
 
@@ -61,7 +61,8 @@ public final class SsoToken {
                 if (name.length() > 120) name = name.substring(0, 120);
 
                 SessionUser.Role role = (flags & FLAG_ADMIN) != 0 ? SessionUser.Role.GLOBAL
-                        : (flags & FLAG_UPLOAD) != 0 ? SessionUser.Role.EDITOR : SessionUser.Role.VIEWER;
+                        : (flags & FLAG_UPLOAD) != 0 ? SessionUser.Role.EDITOR
+                        : (flags & FLAG_VIEW) != 0 ? SessionUser.Role.VIEWER : SessionUser.Role.APPROVER;
                 return new Claims(new SessionUser(username, name, role), emp.isEmpty() ? null : emp, exp,
                         Base64.getUrlEncoder().withoutPadding().encodeToString(nonce));
             }

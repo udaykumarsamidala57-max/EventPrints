@@ -35,9 +35,22 @@
     </c:if>
 </div>
 
-<!-- 1. READY TO PRINT: latest version of every item -->
+<c:if test="${not empty flow or me.global}">
+<div class="card flowbar">
+    <b>Approval flow:</b>
+    <c:if test="${empty flow}"><span class="muted">none - uploads are Ready to Print at once.</span></c:if>
+    <c:forEach var="fl" items="${flow}">
+        <span class="flow-level"><span class="badge">L${fl.key}</span>
+            <c:forEach var="f" items="${fl.value}" varStatus="st"><c:out value="${f.displayName}"/><c:if test="${!st.last}">, </c:if></c:forEach>
+        </span>
+    </c:forEach>
+    <c:if test="${me.global}"><a class="btn btn-small" href="${ctx}/settings?event=${event.id}">Set approval flow</a></c:if>
+</div>
+</c:if>
+
+<!-- 1. READY TO PRINT: latest approved version of every item -->
 <section>
-    <h2>Ready to Print <small>latest version of each item</small></h2>
+    <h2>Ready to Print <small>latest approved version of each item</small></h2>
     <c:if test="${empty ready}"><div class="card empty">Nothing uploaded yet.</div></c:if>
     <div class="tiles">
         <c:forEach var="a" items="${ready}">
@@ -56,6 +69,13 @@
                     <div class="tile-meta">
                         <c:out value="${lv.uploadedBy}"/> · <c:out value="${lv.uploadedAtDisplay}"/> · <c:out value="${lv.sizeDisplay}"/>
                     </div>
+                    <c:if test="${lv.approvalStatus == 'APPROVED' and not empty lv.approvals}">
+                        <c:set var="lastAp" value="${lv.approvals[fn:length(lv.approvals) - 1]}"/>
+                        <div class="tile-meta"><span class="st st-approved">Approved</span> by <c:out value="${lastAp.displayName}"/> · ${lv.levelsTotal} of ${lv.levelsTotal} levels</div>
+                    </c:if>
+                    <c:if test="${not empty a.pendingNewer}">
+                        <div class="tile-note">Newer v${a.pendingNewer.versionNo} is waiting for approval at L${a.pendingNewer.currentLevel}.</div>
+                    </c:if>
                     <div class="tile-actions">
                         <a class="btn btn-primary" href="${ctx}/file?v=${lv.id}&amp;mode=download">Download for Print</a>
                         <c:if test="${lv.previewable}">
@@ -127,7 +147,7 @@
                 </c:if>
             </div>
             <table class="grid">
-                <thead><tr><th>Version</th><th>File</th><th>Remarks</th><th>Uploaded by</th><th>On</th><th class="num">Size</th><th></th></tr></thead>
+                <thead><tr><th>Version</th><th>File</th><th>Remarks</th><th>Uploaded by</th><th>On</th><th class="num">Size</th><th>Approval</th><th></th></tr></thead>
                 <tbody>
                 <c:set var="latestId" value="${a.latest.id}"/>
                 <c:forEach var="v" items="${a.versions}">
@@ -137,11 +157,29 @@
                             <c:if test="${v.id == latestId}"><span class="badge badge-print">PRINT</span></c:if>
                             <c:if test="${v.deleted}"><span class="badge badge-removed" title="Removed by ${fn:escapeXml(v.deletedBy)} on ${fn:escapeXml(v.deletedAtDisplay)}">REMOVED</span></c:if>
                         </td>
-                        <td><c:out value="${v.originalName}"/></td>
+                        <td><c:if test="${v.pending}"><span class="badge badge-pending">PENDING</span> </c:if><c:if test="${v.rejected}"><span class="badge badge-removed">REJECTED</span> </c:if><c:out value="${v.statusFileName}"/></td>
                         <td><c:out value="${v.remarks}"/></td>
                         <td><c:out value="${v.uploadedBy}"/></td>
                         <td><c:out value="${v.uploadedAtDisplay}"/></td>
                         <td class="num"><c:out value="${v.sizeDisplay}"/></td>
+                        <td class="appr">
+                            <span class="st st-${fn:toLowerCase(v.approvalStatus)}"><c:out value="${v.statusLabel}"/></span>
+                            <c:forEach var="ap" items="${v.approvals}">
+                                <div class="trail"><c:choose><c:when test="${ap.bypass}">All levels approved</c:when><c:otherwise>L${ap.levelNo} <c:out value="${ap.action == 'APPROVED' ? 'approved' : 'rejected'}"/></c:otherwise></c:choose> by
+                                    <c:out value="${ap.displayName}"/>, <c:out value="${ap.actedAtDisplay}"/><c:if test="${not empty ap.remarks}"> - <em><c:out value="${ap.remarks}"/></em></c:if></div>
+                            </c:forEach>
+                            <c:if test="${v.myTurn}">
+                                <form method="post" action="${ctx}/approvals" class="appr-form">
+                                    <input type="hidden" name="_csrf" value="${sessionScope.csrfToken}">
+                                    <input type="hidden" name="v" value="${v.id}">
+                                    <input type="hidden" name="back" value="${event.id}">
+                                    <input type="text" name="remarks" maxlength="500" placeholder="Remarks (needed to reject)">
+                                    <button class="btn btn-ok" type="submit" name="action" value="approve"
+                                        <c:if test="${v.canBypass}">data-confirm="Approve as Global? This skips all remaining levels and makes it Ready to Print."</c:if>><c:choose><c:when test="${v.canBypass}">Approve (Global - all levels)</c:when><c:otherwise>Approve L${v.currentLevel}</c:otherwise></c:choose></button>
+                                    <button class="btn btn-no" type="submit" name="action" value="reject">Reject</button>
+                                </form>
+                            </c:if>
+                        </td>
                         <td class="row-actions">
                             <a href="${ctx}/file?v=${v.id}&amp;mode=download">Download</a>
                             <c:if test="${me.global and not v.deleted}">
@@ -149,7 +187,7 @@
                                     <input type="hidden" name="_csrf" value="${sessionScope.csrfToken}">
                                     <input type="hidden" name="v" value="${v.id}">
                                     <input type="text" name="reason" required maxlength="300" placeholder="Reason" class="reason">
-                                    <button type="submit" class="link-danger" data-confirm="Remove v${v.versionNo}? The previous version will become Ready to Print.">Remove</button>
+                                    <button type="submit" class="link-danger" data-confirm="Remove v${v.versionNo}? The previous approved version will become Ready to Print.">Remove</button>
                                 </form>
                             </c:if>
                         </td>

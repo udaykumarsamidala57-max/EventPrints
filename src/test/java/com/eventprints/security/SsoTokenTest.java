@@ -20,7 +20,8 @@ class SsoTokenTest {
     void rolesFromFlags() {
         assertEquals(SessionUser.Role.GLOBAL, SsoToken.verify(t(1, NOW, KEY), KEY, NOW).user().getRole());
         assertEquals(SessionUser.Role.EDITOR, SsoToken.verify(t(2, NOW, KEY), KEY, NOW).user().getRole());
-        assertEquals(SessionUser.Role.VIEWER, SsoToken.verify(t(0, NOW, KEY), KEY, NOW).user().getRole());
+        assertEquals(SessionUser.Role.VIEWER, SsoToken.verify(t(4, NOW, KEY), KEY, NOW).user().getRole());
+        assertEquals(SessionUser.Role.APPROVER, SsoToken.verify(t(0, NOW, KEY), KEY, NOW).user().getRole());
         SsoToken.Claims c = SsoToken.verify(t(3, NOW, KEY), KEY, NOW + 30);
         assertEquals("uday.k", c.user().getUsername());
         assertEquals("Uday Kumar", c.user().getDisplayName());

@@ -7,8 +7,11 @@ public class SessionUser implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** GLOBAL: full control; EDITOR: create artworks + upload; VIEWER: view and download only. */
-    public enum Role { GLOBAL, EDITOR, VIEWER }
+    /**
+     * GLOBAL: full control + Settings; EDITOR: upload; VIEWER: view and download all events;
+     * APPROVER: no UAMS EventPrints right, only in an event's approval flow - sees only those events.
+     */
+    public enum Role { GLOBAL, EDITOR, VIEWER, APPROVER }
 
     private final String username;
     private final String displayName;
@@ -26,4 +29,6 @@ public class SessionUser implements Serializable {
 
     public boolean isGlobal() { return role == Role.GLOBAL; }
     public boolean isCanUpload() { return role == Role.GLOBAL || role == Role.EDITOR; }
+    /** Sees every event; otherwise only events whose approval flow includes the user. */
+    public boolean isSeesAllEvents() { return role != Role.APPROVER; }
 }

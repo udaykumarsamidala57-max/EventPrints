@@ -52,6 +52,17 @@ public class ArtworkDAO {
         }
     }
 
+    /** Event id of a version, or null. */
+    public Integer eventOfVersion(int versionId) throws SQLException {
+        try (Connection c = DB.get(); PreparedStatement ps = c.prepareStatement(
+                "SELECT a.event_id FROM ep_artwork_versions v JOIN ep_artworks a ON a.id = v.artwork_id WHERE v.id = ?")) {
+            ps.setInt(1, versionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : null;
+            }
+        }
+    }
+
     public ArtworkVersion getVersion(int versionId) throws SQLException {
         try (Connection c = DB.get();
              PreparedStatement ps = c.prepareStatement("SELECT * FROM ep_artwork_versions WHERE id = ?")) {
@@ -115,9 +126,14 @@ public class ArtworkDAO {
                     }
                 }
 
+                // Event with an approval flow: the new version waits at its first level; otherwise ready at once.
+                Integer first = FlowDAO.firstLevel(c, eventId);
+                v.setApprovalStatus(first == null ? "NOT_REQUIRED" : "PENDING");
+                v.setCurrentLevel(first);
+
                 String insV = "INSERT INTO ep_artwork_versions (artwork_id, version_no, original_name, stored_name,"
-                            + " content_type, size_bytes, sha256, remarks, uploaded_by, uploaded_at)"
-                            + " VALUES (?,?,?,?,?,?,?,?,?,?)";
+                            + " content_type, size_bytes, sha256, remarks, uploaded_by, uploaded_at, approval_status, current_level)"
+                            + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
                 try (PreparedStatement ps = c.prepareStatement(insV, Statement.RETURN_GENERATED_KEYS)) {
                     ps.setInt(1, aid);
                     ps.setInt(2, next);
@@ -129,6 +145,8 @@ public class ArtworkDAO {
                     ps.setString(8, v.getRemarks());
                     ps.setString(9, user);
                     ps.setObject(10, now);
+                    ps.setString(11, v.getApprovalStatus());
+                    ps.setObject(12, first);
                     ps.executeUpdate();
                     try (ResultSet rs = ps.getGeneratedKeys()) {
                         rs.next();
@@ -186,6 +204,9 @@ public class ArtworkDAO {
         v.setDeleted(rs.getBoolean("is_deleted"));
         v.setDeletedBy(rs.getString("deleted_by"));
         v.setDeletedAt(rs.getObject("deleted_at", LocalDateTime.class));
+        v.setApprovalStatus(rs.getString("approval_status"));
+        int lvl = rs.getInt("current_level");
+        v.setCurrentLevel(rs.wasNull() ? null : lvl);
         return v;
     }
 }

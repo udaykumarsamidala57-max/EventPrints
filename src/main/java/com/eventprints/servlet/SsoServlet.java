@@ -34,6 +34,10 @@ public class SsoServlet extends HttpServlet {
             if (!nonceDAO.consume(claims.nonce(), nonceExpiry)) {
                 throw new SecurityException("Link already used");
             }
+            if (!claims.user().isSeesAllEvents()
+                    && new com.eventprints.dao.FlowDAO().eventIdsFor(claims.user().getUsername()).isEmpty()) {
+                throw new SecurityException("Not in any approval flow");
+            }
         } catch (SecurityException e) {
             LOG.warning("SSO rejected from " + Web.ip(req) + ": " + e.getMessage());
             req.setAttribute("officeCentralUrl", AppConfig.officeCentralUrl());
@@ -54,7 +58,7 @@ public class SsoServlet extends HttpServlet {
         s.setAttribute(Web.CSRF_ATTR, Web.newToken(32));
 
         audit.log(claims.user().getUsername(), "LOGIN", "USER", null, "role=" + claims.user().getRole(), Web.ip(req));
-        resp.sendRedirect(req.getContextPath() + "/events");
+        resp.sendRedirect(req.getContextPath() + (claims.user().isSeesAllEvents() ? "/events" : "/approvals"));
     }
 
     @Override

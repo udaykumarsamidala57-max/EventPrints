@@ -32,7 +32,13 @@ public class EventsServlet extends HttpServlet {
             default -> { status = "ACTIVE"; yield "ACTIVE"; }
         };
         try {
-            req.setAttribute("events", eventDAO.list(q, dbStatus));
+            java.util.List<com.eventprints.bean.Event> list = eventDAO.list(q, dbStatus);
+            com.eventprints.bean.SessionUser u = Web.user(req);
+            if (!u.isSeesAllEvents()) {
+                java.util.Set<Integer> mine = new com.eventprints.dao.FlowDAO().eventIdsFor(u.getUsername());
+                list.removeIf(e -> !mine.contains(e.getId()));
+            }
+            req.setAttribute("events", list);
         } catch (SQLException e) {
             throw new ServletException("Could not load events", e);
         }

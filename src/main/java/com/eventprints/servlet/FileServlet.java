@@ -34,6 +34,11 @@ public class FileServlet extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException("Could not load file", e);
         }
+        try {
+            if (v != null && !com.eventprints.util.EventAccess.canSee(u, artworkDAO.eventOfVersion(v.getId()))) v = null;
+        } catch (SQLException e) {
+            throw new ServletException("Could not load file", e);
+        }
         if (v == null || (v.isDeleted() && !u.isGlobal())) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, "File not found");
             return;
@@ -47,7 +52,8 @@ public class FileServlet extends HttpServlet {
         }
 
         boolean inline = "view".equals(req.getParameter("mode")) && v.isPreviewable();
-        String name = "v" + v.getVersionNo() + "_" + v.getOriginalName();
+        String prefix = v.statusPrefix();          // PENDING / APPROVED / REJECTED / REMOVED, none when no approval needed
+        String name = (prefix == null ? "" : prefix + "_") + "v" + v.getVersionNo() + "_" + v.getOriginalName();
         String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
         String ascii = name.replaceAll("[^A-Za-z0-9._ -]", "_");
 

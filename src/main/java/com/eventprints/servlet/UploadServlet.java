@@ -129,7 +129,9 @@ public class UploadServlet extends HttpServlet {
 
             audit.log(u.getUsername(), "UPLOAD", "VERSION", (long) v.getId(),
                     "event=" + eventId + " artwork=" + v.getArtworkId() + " v" + versionNo + " " + original, Web.ip(req));
-            Web.flash(req, "ok", "Uploaded \"" + title + "\" as version " + versionNo + ". It is now Ready to Print.");
+            Web.flash(req, "ok", "Uploaded \"" + title + "\" as version " + versionNo + ". "
+                    + ("PENDING".equals(v.getApprovalStatus()) ? "It is waiting for approval at L" + v.getCurrentLevel() + "."
+                                                               : "It is now Ready to Print."));
             resp.sendRedirect(back);
 
         } catch (IllegalArgumentException e) {

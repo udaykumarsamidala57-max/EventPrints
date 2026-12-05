@@ -25,10 +25,19 @@ public class Artwork {
     public List<ArtworkVersion> getVersions() { return versions; }
     public void setVersions(List<ArtworkVersion> versions) { this.versions = versions; }
 
-    /** Latest non-deleted version (versions are sorted newest first), or null. */
+    /** Ready to Print: the newest approved (or no-approval-needed) version that is not removed, or null. */
     public ArtworkVersion getLatest() {
         for (ArtworkVersion v : versions) {
-            if (!v.isDeleted()) return v;
+            if (v.isPrintable()) return v;
+        }
+        return null;
+    }
+
+    /** Newest upload still waiting for approval, if it is newer than the print version. */
+    public ArtworkVersion getPendingNewer() {
+        for (ArtworkVersion v : versions) {
+            if (v.isPrintable()) return null;
+            if (v.isPending()) return v;
         }
         return null;
     }

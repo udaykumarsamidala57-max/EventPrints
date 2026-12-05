@@ -32,8 +32,9 @@
 </header>
 <nav class="subnav">
     <a href="${ctx}/events">Events</a>
-    <a href="${ctx}/events?status=ARCHIVED">Archived</a>
-    <c:if test="${me.global}"><a href="${ctx}/event?new=1">+ New Event</a></c:if>
+    <a href="${ctx}/approvals">My Approvals</a>
+    <c:if test="${me.seesAllEvents}"><a href="${ctx}/events?status=ARCHIVED">Archived</a></c:if>
+    <c:if test="${me.global}"><a href="${ctx}/event?new=1">+ New Event</a><a href="${ctx}/settings">Settings</a></c:if>
 </nav>
 <main class="page">
 <c:if test="${not empty sessionScope.flashMsg}">

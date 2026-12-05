@@ -35,10 +35,28 @@ public class AppStartup implements ServletContextListener {
                 for (String stmt : clean.toString().split(";")) {
                     if (!stmt.isBlank()) st.execute(stmt);
                 }
+                // Approval columns on versions (added after first release). Existing versions need no approval.
+                addColumn(c, "ep_artwork_versions", "approval_status",
+                        "ENUM('NOT_REQUIRED','PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'NOT_REQUIRED'");
+                addColumn(c, "ep_artwork_versions", "current_level", "INT NULL");
             }
             LOG.info("EventPrints started. Upload dir: " + AppConfig.uploadDir());
         } catch (Exception e) {
             throw new IllegalStateException("EventPrints startup failed: " + e.getMessage(), e);
+        }
+    }
+
+    private static void addColumn(Connection c, String table, String column, String definition) throws java.sql.SQLException {
+        try (java.sql.PreparedStatement ps = c.prepareStatement("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?")) {
+            ps.setString(1, table);
+            ps.setString(2, column);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return;
+            }
+        }
+        try (Statement st = c.createStatement()) {
+            st.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);   // fixed names only
         }
     }
 
