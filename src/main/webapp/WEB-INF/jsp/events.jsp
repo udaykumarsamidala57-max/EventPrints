@@ -41,7 +41,10 @@
             </tr>
         </c:forEach>
         <c:if test="${empty events}">
-            <tr><td colspan="7" class="empty">No events found.</td></tr>
+            <tr><td colspan="7" class="empty"><c:choose>
+                <c:when test="${me.seesAllEvents}">No events found.</c:when>
+                <c:otherwise>No events for you yet. An event appears here when your name is added to its approval flow.</c:otherwise>
+            </c:choose></td></tr>
         </c:if>
         </tbody>
     </table>

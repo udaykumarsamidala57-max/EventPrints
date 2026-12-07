@@ -9,7 +9,8 @@ public class SessionUser implements Serializable {
 
     /**
      * GLOBAL: full control + Settings; EDITOR: upload; VIEWER: view and download all events;
-     * APPROVER: no UAMS EventPrints right, only in an event's approval flow - sees only those events.
+     * APPROVER: any other Office Central / PHRMS login (no UAMS EventPrints right) - sees only the events whose
+     * approval flow has their name (none until added).
      */
     public enum Role { GLOBAL, EDITOR, VIEWER, APPROVER }
 
